@@ -1,0 +1,52 @@
+name: Build FlatGlass
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Leave blank for a test build, or type v0.0.1 to publish a Release"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      THEOS: ${{ runner.temp }}/theos
+
+    steps:
+      - name: Grab your FlatGlass code
+        uses: actions/checkout@v4
+
+      - name: Install signing tool (ldid) and xz
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: brew install ldid xz
+
+      - name: Download Theos
+        run: git clone --recursive https://github.com/theos/theos.git "$THEOS"
+
+      - name: Build the rootless .deb
+        run: make package FINALPACKAGE=1
+
+      - name: Save the .deb as a test download (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlatGlass-deb
+          path: packages/*.deb
+
+      - name: Publish a GitHub Release (only if you typed a version)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release create "$RELEASE_TAG" packages/*.deb \
+            --target "$GITHUB_SHA" \
+            --title "FlatGlass $RELEASE_TAG" \
+            --generate-notes
