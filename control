@@ -1,0 +1,9 @@
+Package: com.flatglass.tweak
+Name: FlatGlass
+Version: 0.0.1
+Architecture: iphoneos-arm64
+Description: Prototype to swap Liquid Glass layers for a flat tint or Gaussian blur.
+Maintainer: Dev
+Author: Dev
+Section: Tweaks
+Depends: ellekit | mobilesubstrate
