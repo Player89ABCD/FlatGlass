@@ -30,7 +30,10 @@ jobs:
 
       - name: Download Theos
         run: git clone --recursive https://github.com/theos/theos.git "$THEOS"
-
+      
+      - name: Convert control file to Unix line endings
+        run: perl -i -pe 's/\r\n|\r/\n/g' control
+      
       - name: Build the rootless .deb
         run: make package FINALPACKAGE=1
 
