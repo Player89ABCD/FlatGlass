@@ -5,8 +5,8 @@
 // 0 = Zero-blur flat tint (test metal2vulkan speed first)
 // 1 = Standard UIVisualEffectView blur
 // 2 = Raw CABackdropLayer + CAFilter gaussianBlur
-static const NSInteger kFlatMode = 0;
-static const CGFloat kBlurRadius = 12.0;
+static const NSInteger kFlatMode = 2;
+static const CGFloat kBlurRadius = 15.0;
 static const NSInteger kFlatOverlayTag = 272727;
 
 // Forward declaration only — resolved via NSClassFromString to avoid private link errors
