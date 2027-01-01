@@ -6,7 +6,7 @@
 // 1 = Standard UIVisualEffectView blur
 // 2 = Raw CABackdropLayer + CAFilter gaussianBlur
 static const NSInteger kFlatMode = 2;
-static const CGFloat kBlurRadius = 15.0;
+static const CGFloat kBlurRadius = 12.0;
 static const NSInteger kFlatOverlayTag = 272727;
 
 // Forward declaration only — resolved via NSClassFromString to avoid private link errors
@@ -71,36 +71,39 @@ static UIView *FGMakeFlatBackdrop(CGRect bounds, CGFloat radius, BOOL isDark) {
         blurView.frame = container.bounds;
         blurView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [container addSubview:blurView];
-} else {
-    // Raw Core Animation gaussianBlur on a CABackdropLayer
-    Class backdropCls = NSClassFromString(@"CABackdropLayer");
-    Class filterCls = NSClassFromString(@"CAFilter");
-    if (backdropCls && filterCls) {
-        CALayer *backdrop = [[backdropCls alloc] init];
-        backdrop.frame = container.bounds;
-        @try {
-            [backdrop setValue:@YES forKey:@"enabled"];
-            [backdrop setValue:@YES forKey:@"windowServerAware"];
-            [backdrop setValue:@"FlatGlassDock" forKey:@"groupName"];
-            [backdrop setValue:@0.5 forKey:@"scale"];
-        } @catch (NSException *ex) {
-            NSLog(@"[FlatGlass] Backdrop key error: %@", ex);
-        }
-
-        id blur = [filterCls filterWithType:@"gaussianBlur"];
-        if (blur) {
+    } else {
+        // Raw Core Animation gaussianBlur on a CABackdropLayer
+        Class backdropCls = NSClassFromString(@"CABackdropLayer");
+        Class filterCls = NSClassFromString(@"CAFilter");
+        if (backdropCls && filterCls) {
+            CALayer *backdrop = [[backdropCls alloc] init];
+            backdrop.frame = container.bounds;
             @try {
-                [blur setValue:@(kBlurRadius) forKey:@"inputRadius"];
-                [blur setValue:@YES forKey:@"inputNormalizeEdges"];
-                backdrop.filters = @[blur];
+                [backdrop setValue:@YES forKey:@"enabled"];
+                [backdrop setValue:@YES forKey:@"windowServerAware"];
+                [backdrop setValue:@"FlatGlassDock" forKey:@"groupName"];
+                [backdrop setValue:@0.5 forKey:@"scale"];
             } @catch (NSException *ex) {
-                NSLog(@"[FlatGlass] Filter key mismatch: %@", ex);
+                NSLog(@"[FlatGlass] Backdrop key error: %@", ex);
             }
+
+            id blur = [filterCls filterWithType:@"gaussianBlur"];
+            if (blur) {
+                @try {
+                    [blur setValue:@(kBlurRadius) forKey:@"inputRadius"];
+                    [blur setValue:@YES forKey:@"inputNormalizeEdges"];
+                    backdrop.filters = @[blur];
+                } @catch (NSException *ex) {
+                    NSLog(@"[FlatGlass] Filter key mismatch: %@", ex);
+                }
+            }
+            [container.layer insertSublayer:backdrop atIndex:0];
         }
-        [container.layer insertSublayer:backdrop atIndex:0];
+        // Light tint so we can clearly see whether the backdrop is actually blurring
+        container.backgroundColor = [tint colorWithAlphaComponent:0.15];
     }
-    // Light tint so we can clearly see whether the backdrop is actually blurring
-    container.backgroundColor = [tint colorWithAlphaComponent:0.15];
+
+    return container;
 }
 
 static void FGApplyToDock(UIView *dockView) {
@@ -121,7 +124,6 @@ static void FGApplyToDock(UIView *dockView) {
     UIView *existing = [dockView viewWithTag:kFlatOverlayTag];
     if (!existing) {
         BOOL isDark = (dockView.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
-        // Classic iOS dock corner radius approximation; adjust after inspecting real bounds
         CGFloat radius = MIN(dockView.bounds.size.height * 0.32, 32.0);
         UIView *flat = FGMakeFlatBackdrop(dockView.bounds, radius, isDark);
         [dockView insertSubview:flat atIndex:0];
