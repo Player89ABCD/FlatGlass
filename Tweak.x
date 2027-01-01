@@ -71,31 +71,36 @@ static UIView *FGMakeFlatBackdrop(CGRect bounds, CGFloat radius, BOOL isDark) {
         blurView.frame = container.bounds;
         blurView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [container addSubview:blurView];
-    } else {
-        // Raw Core Animation gaussianBlur on a CABackdropLayer
-        Class backdropCls = NSClassFromString(@"CABackdropLayer");
-        Class filterCls = NSClassFromString(@"CAFilter");
-        if (backdropCls && filterCls) {
-            CALayer *backdrop = [[backdropCls alloc] init];
-            backdrop.frame = container.bounds;
-            id blur = [filterCls filterWithType:@"gaussianBlur"];
-            if (blur) {
-                @try {
-                    [blur setValue:@(kBlurRadius) forKey:@"inputRadius"];
-                    [blur setValue:@YES forKey:@"inputNormalizeEdges"];
-                    // Downsampling cuts GPU load on metal2vulkan
-                    [backdrop setValue:@0.5 forKey:@"scale"];
-                    backdrop.filters = @[blur];
-                } @catch (NSException *ex) {
-                    NSLog(@"[FlatGlass] Filter key mismatch: %@", ex);
-                }
-            }
-            [container.layer addSublayer:backdrop];
+} else {
+    // Raw Core Animation gaussianBlur on a CABackdropLayer
+    Class backdropCls = NSClassFromString(@"CABackdropLayer");
+    Class filterCls = NSClassFromString(@"CAFilter");
+    if (backdropCls && filterCls) {
+        CALayer *backdrop = [[backdropCls alloc] init];
+        backdrop.frame = container.bounds;
+        @try {
+            [backdrop setValue:@YES forKey:@"enabled"];
+            [backdrop setValue:@YES forKey:@"windowServerAware"];
+            [backdrop setValue:@"FlatGlassDock" forKey:@"groupName"];
+            [backdrop setValue:@0.5 forKey:@"scale"];
+        } @catch (NSException *ex) {
+            NSLog(@"[FlatGlass] Backdrop key error: %@", ex);
         }
-        container.backgroundColor = [tint colorWithAlphaComponent:0.55];
-    }
 
-    return container;
+        id blur = [filterCls filterWithType:@"gaussianBlur"];
+        if (blur) {
+            @try {
+                [blur setValue:@(kBlurRadius) forKey:@"inputRadius"];
+                [blur setValue:@YES forKey:@"inputNormalizeEdges"];
+                backdrop.filters = @[blur];
+            } @catch (NSException *ex) {
+                NSLog(@"[FlatGlass] Filter key mismatch: %@", ex);
+            }
+        }
+        [container.layer insertSublayer:backdrop atIndex:0];
+    }
+    // Light tint so we can clearly see whether the backdrop is actually blurring
+    container.backgroundColor = [tint colorWithAlphaComponent:0.15];
 }
 
 static void FGApplyToDock(UIView *dockView) {
